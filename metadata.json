@@ -1,0 +1,6 @@
+{
+  "name": "Rapor Standar",
+  "description": "Aplikasi standarisasi nilai raport sekolah yang mengintegrasikan akreditasi sekolah, intake siswa, daya dukung, kompleksitas materi, dan Rapor Pendidikan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

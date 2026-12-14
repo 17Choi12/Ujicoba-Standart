@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isScore0To100(val) {
+      return val is number && val >= 0 && val <= 100;
+    }
+
+    function isWeight0To1(val) {
+      return val is number && val >= 0 && val <= 1;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSchoolProfile(data, userId) {
+      return data.userId == userId &&
+        data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 120 &&
+        data.npsn is string && data.npsn.size() <= 20 &&
+        data.educationLevel in ['SD', 'SMP', 'SMA', 'SMK'] &&
+        data.accreditation in ['A', 'B', 'C', 'TT'] &&
+        isScore0To100(data.literacyScore) &&
+        isScore0To100(data.numeracyScore) &&
+        isScore0To100(data.characterIndex) &&
+        isScore0To100(data.learningQuality) &&
+        isScore0To100(data.safetyClimate) &&
+        isScore0To100(data.diversityClimate) &&
+        isWeight0To1(data.weightAccreditation) &&
+        isWeight0To1(data.weightRaporPendidikan) &&
+        isWeight0To1(data.weightKkmContext);
+    }
+
+    function isValidSubjectConfig(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.schoolId) &&
+        data.subjectName is string && data.subjectName.size() >= 2 && data.subjectName.size() <= 100 &&
+        data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 40 &&
+        data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 40 &&
+        isScore0To100(data.intakeScore) &&
+        isScore0To100(data.supportCapacity) &&
+        isScore0To100(data.materialComplexity) &&
+        isScore0To100(data.kkmCalculated);
+    }
+
+    function isValidGradeRecord(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.schoolId) &&
+        data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 120 &&
+        isValidId(data.subjectId) &&
+        data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 100 &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.nisn is string && data.nisn.size() <= 20 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+        isScore0To100(data.rawScore) &&
+        isScore0To100(data.standardizedScore) &&
+        (data.compositeIndex is number && data.compositeIndex >= 0 && data.compositeIndex <= 2) &&
+        (data.deltaScore is number && data.deltaScore >= -100 && data.deltaScore <= 100) &&
+        data.predicate is string && data.predicate.size() >= 1 && data.predicate.size() <= 40 &&
+        data.accreditationSnapshot in ['A', 'B', 'C', 'TT'] &&
+        isScore0To100(data.raporPendidikanIndexSnapshot) &&
+        isScore0To100(data.kkmSnapshot) &&
+        isScore0To100(data.intakeSnapshot) &&
+        isScore0To100(data.supportSnapshot) &&
+        isScore0To100(data.complexitySnapshot) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    match /users/{userId}/schools/{schoolId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(schoolId);
+      allow create: if isOwner(userId) &&
+        isValidId(schoolId) &&
+        incoming().keys().hasAll([
+          'userId', 'schoolName', 'npsn', 'educationLevel', 'accreditation',
+          'literacyScore', 'numeracyScore', 'characterIndex', 'learningQuality',
+          'safetyClimate', 'diversityClimate', 'weightAccreditation',
+          'weightRaporPendidikan', 'weightKkmContext', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'schoolName', 'npsn', 'educationLevel', 'accreditation',
+          'literacyScore', 'numeracyScore', 'characterIndex', 'learningQuality',
+          'safetyClimate', 'diversityClimate', 'weightAccreditation',
+          'weightRaporPendidikan', 'weightKkmContext', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidSchoolProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(schoolId) &&
+        isValidSchoolProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'npsn', 'educationLevel', 'accreditation',
+          'literacyScore', 'numeracyScore', 'characterIndex', 'learningQuality',
+          'safetyClimate', 'diversityClimate', 'weightAccreditation',
+          'weightRaporPendidikan', 'weightKkmContext', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(schoolId);
+    }
+
+    match /users/{userId}/subjects/{subjectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(subjectId);
+      allow create: if isOwner(userId) &&
+        isValidId(subjectId) &&
+        incoming().keys().hasAll([
+          'userId', 'schoolId', 'subjectName', 'gradeLevel', 'semester',
+          'intakeScore', 'supportCapacity', 'materialComplexity', 'kkmCalculated',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'schoolId', 'subjectName', 'gradeLevel', 'semester',
+          'intakeScore', 'supportCapacity', 'materialComplexity', 'kkmCalculated',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidSubjectConfig(incoming(), userId) &&
+        exists(/databases/$(database)/documents/users/$(userId)/schools/$(incoming().schoolId));
+
+      allow update: if isOwner(userId) &&
+        isValidId(subjectId) &&
+        isValidSubjectConfig(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().schoolId == existing().schoolId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'subjectName', 'gradeLevel', 'semester',
+          'intakeScore', 'supportCapacity', 'materialComplexity', 'kkmCalculated',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(subjectId);
+    }
+
+    match /users/{userId}/grades/{gradeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(gradeId);
+      allow create: if isOwner(userId) &&
+        isValidId(gradeId) &&
+        incoming().keys().hasAll([
+          'userId', 'schoolId', 'schoolName', 'subjectId', 'subjectName',
+          'studentName', 'nisn', 'className', 'rawScore', 'standardizedScore',
+          'compositeIndex', 'deltaScore', 'predicate', 'accreditationSnapshot',
+          'raporPendidikanIndexSnapshot', 'kkmSnapshot', 'intakeSnapshot',
+          'supportSnapshot', 'complexitySnapshot', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'schoolId', 'schoolName', 'subjectId', 'subjectName',
+          'studentName', 'nisn', 'className', 'rawScore', 'standardizedScore',
+          'compositeIndex', 'deltaScore', 'predicate', 'accreditationSnapshot',
+          'raporPendidikanIndexSnapshot', 'kkmSnapshot', 'intakeSnapshot',
+          'supportSnapshot', 'complexitySnapshot', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidGradeRecord(incoming(), userId) &&
+        exists(/databases/$(database)/documents/users/$(userId)/schools/$(incoming().schoolId)) &&
+        exists(/databases/$(database)/documents/users/$(userId)/subjects/$(incoming().subjectId));
+
+      allow update: if isOwner(userId) &&
+        isValidId(gradeId) &&
+        isValidGradeRecord(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().schoolId == existing().schoolId &&
+        incoming().subjectId == existing().subjectId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'subjectName', 'studentName', 'nisn', 'className',
+          'rawScore', 'standardizedScore', 'compositeIndex', 'deltaScore',
+          'predicate', 'accreditationSnapshot', 'raporPendidikanIndexSnapshot',
+          'kkmSnapshot', 'intakeSnapshot', 'supportSnapshot', 'complexitySnapshot',
+          'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(gradeId);
+    }
+  }
+}

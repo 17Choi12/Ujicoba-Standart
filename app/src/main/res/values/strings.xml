@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Rapor Standar</string>
+    <string name="tagline_auth">Kalibrasi objektif nilai raport sekolah berbasis Akreditasi, Intake Siswa, Daya Dukung, Kompleksitas Materi, dan Rapor Pendidikan.</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_calibrate">Kalibrasi</string>
+    <string name="nav_schools">Sekolah &amp; Mapel</string>
+</resources>

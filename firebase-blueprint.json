@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Profil sekolah beserta status akreditasi dan indikator Rapor Pendidikan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik data" },
+        "schoolName": { "type": "string", "description": "Nama satuan pendidikan" },
+        "npsn": { "type": "string", "description": "Nomor Pokok Sekolah Nasional" },
+        "educationLevel": { "type": "string", "enum": ["SD", "SMP", "SMA", "SMK"] },
+        "accreditation": { "type": "string", "enum": ["A", "B", "C", "TT"] },
+        "literacyScore": { "type": "number", "description": "Skor Rapor Pendidikan Kemampuan Literasi (0-100)" },
+        "numeracyScore": { "type": "number", "description": "Skor Rapor Pendidikan Kemampuan Numerasi (0-100)" },
+        "characterIndex": { "type": "number", "description": "Indeks Karakter (0-100)" },
+        "learningQuality": { "type": "number", "description": "Kualitas Pembelajaran (0-100)" },
+        "safetyClimate": { "type": "number", "description": "Iklim Keamanan Satuan Pendidikan (0-100)" },
+        "diversityClimate": { "type": "number", "description": "Iklim Kebinekaan (0-100)" },
+        "weightAccreditation": { "type": "number", "description": "Bobot akreditasi (0-1)" },
+        "weightRaporPendidikan": { "type": "number", "description": "Bobot Rapor Pendidikan (0-1)" },
+        "weightKkmContext": { "type": "number", "description": "Bobot KKM/Intake/Daya Dukung/Kompleksitas (0-1)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": [
+        "userId", "schoolName", "npsn", "educationLevel", "accreditation",
+        "literacyScore", "numeracyScore", "characterIndex", "learningQuality",
+        "safetyClimate", "diversityClimate", "weightAccreditation",
+        "weightRaporPendidikan", "weightKkmContext", "createdAt", "updatedAt"
+      ]
+    },
+    "SubjectConfig": {
+      "title": "SubjectConfig",
+      "description": "Parameter KKM/KKTP mata pelajaran: intake siswa, daya dukung, dan kompleksitas materi.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "semester": { "type": "string" },
+        "intakeScore": { "type": "number" },
+        "supportCapacity": { "type": "number" },
+        "materialComplexity": { "type": "number" },
+        "kkmCalculated": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "schoolId", "subjectName", "gradeLevel", "semester",
+        "intakeScore", "supportCapacity", "materialComplexity", "kkmCalculated",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "GradeRecord": {
+      "title": "GradeRecord",
+      "description": "Hasil standarisasi nilai raport siswa berdasarkan konteks sekolah dan mata pelajaran.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "studentName": { "type": "string" },
+        "nisn": { "type": "string" },
+        "className": { "type": "string" },
+        "rawScore": { "type": "number" },
+        "standardizedScore": { "type": "number" },
+        "compositeIndex": { "type": "number" },
+        "deltaScore": { "type": "number" },
+        "predicate": { "type": "string" },
+        "accreditationSnapshot": { "type": "string", "enum": ["A", "B", "C", "TT"] },
+        "raporPendidikanIndexSnapshot": { "type": "number" },
+        "kkmSnapshot": { "type": "number" },
+        "intakeSnapshot": { "type": "number" },
+        "supportSnapshot": { "type": "number" },
+        "complexitySnapshot": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "schoolId", "schoolName", "subjectId", "subjectName",
+        "studentName", "nisn", "className", "rawScore", "standardizedScore",
+        "compositeIndex", "deltaScore", "predicate", "accreditationSnapshot",
+        "raporPendidikanIndexSnapshot", "kkmSnapshot", "intakeSnapshot",
+        "supportSnapshot", "complexitySnapshot", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolProfile" },
+      "description": "Koleksi profil sekolah milik pengguna"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectConfig" },
+      "description": "Koleksi parameter mata pelajaran (intake, daya dukung, kompleksitas) milik pengguna"
+    },
+    "/users/{userId}/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/GradeRecord" },
+      "description": "Koleksi nilai raport terstandarisasi milik pengguna"
+    }
+  }
+}
